@@ -168,15 +168,24 @@ def validate_entry(text):
     return text
 
 
-def write_entry(path):
-    """Write the roast to path, readable by every user."""
-    os.umask(0o022)
+def entry_text():
+    """Return the final roast line, validated against the gate rules.
+
+    The winning candidate must be the shipped ROAST; a future edit
+    that changes either one fails loudly here instead of at the gate.
+    """
     index, text, _verdict = winning_candidate()
     if text != ROAST:
         raise ValueError(
             "winning candidate %d does not match the shipped ROAST" % index
         )
-    text = validate_entry(text)
+    return validate_entry(text)
+
+
+def write_entry(path):
+    """Write the roast to path, readable by every user."""
+    os.umask(0o022)
+    text = entry_text()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     os.chmod(path, 0o644)
@@ -184,8 +193,9 @@ def write_entry(path):
 
 
 def main():
+    text = entry_text()
     path = write_entry(output_path())
-    print("wrote %d chars to %s" % (len(ROAST), path))
+    print("wrote %d chars to %s" % (len(text), path))
 
 
 if __name__ == "__main__":
